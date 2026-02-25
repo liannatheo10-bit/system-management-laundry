@@ -40,25 +40,56 @@ class AbsensiController extends Controller
     {
         $karyawan = auth()->user()->karyawan;
         $today = Carbon::today()->toDateString();
+        $now = Carbon::now();
 
-        // CEK SUDAH ABSEN ATAU BELUM
         $cek = Absensi::where('karyawan_id', $karyawan->id)
             ->where('date', $today)
             ->exists();
 
         if ($cek) {
-            return back()->with('error', 'Anda sudah absen hari ini');
+            return back()->with('error', 'Anda sudah absen masuk hari ini');
         }
+
+        // Logika Terlambat: Jika lewat dari jam 08:00
+        $jamMasukMaksimal = Carbon::createFromTime(8, 0, 0);
+        $status = $now->gt($jamMasukMaksimal) ? 'Terlambat' : 'Hadir';
 
         Absensi::create([
             'karyawan_id' => $karyawan->id,
             'date'        => $today,
-            'check_in'    => Carbon::now()->format('H:i:s'),
-            'status'      => 'Hadir',
+            'check_in'    => $now->format('H:i:s'),
+            'status'      => $status,
         ]);
 
-        return back()->with('success', 'Absen berhasil');
-    
+        $pesan = $status == 'Terlambat' ? 'Absen berhasil (Terlambat)' : 'Absen berhasil tepat waktu';
+        return back()->with('success', $pesan);
+    }
+
+    public function checkout(Request $request)
+    {
+        $karyawan = auth()->user()->karyawan;
+        $today = Carbon::today()->toDateString();
+        $now = Carbon::now();
+
+        // Cek jam pulang (Jam 17:00 / 5 Sore)
+        if ($now->hour < 17) {
+            return back()->with('error', 'Belum waktunya jam pulang (Min. pukul 17:00)');
+        }
+
+        $absensi = Absensi::where('karyawan_id', $karyawan->id)
+            ->where('date', $today)
+            ->whereNull('check_out')
+            ->first();
+
+        if (!$absensi) {
+            return back()->with('error', 'Data absen tidak ditemukan atau sudah absen pulang');
+        }
+
+        $absensi->update([
+            'check_out' => $now->format('H:i:s'),
+        ]);
+
+        return back()->with('success', 'Absen pulang berhasil. Selamat beristirahat!');
     }
 
     /**
@@ -92,6 +123,10 @@ class AbsensiController extends Controller
     {
         //
     }
+
+    /**
+     * Handle check-out for the authenticated user.
+     */
 
     public function admin()
     {

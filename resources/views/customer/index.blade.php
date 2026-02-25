@@ -1,6 +1,9 @@
 @extends('layouts.app')
 
 @section('title', 'Daftar Pelanggan')
+@php
+$no = 1 ;
+@endphp
 
 @section('content')
 <div class="container-fluid">
@@ -19,7 +22,7 @@
             <table class="table table-bordered table-striped">
                 <thead class="table">
                     <tr>
-                        <th>ID</th>
+                        <th>No</th>
                         <th>Nama</th>
                         <th>Telepon</th>
                         <th>Alamat</th>
@@ -29,7 +32,7 @@
                 <tbody>
                     @forelse ($customers as $p)
                         <tr>
-                            <td>{{ $p->id }}</td>
+                            <td>{{ $no++ }}</td>
                             <td>{{ $p->name }}</td>
                             <td>{{ $p->phone }}</td>
                             <td>{{ $p->address ?? '-' }}</td>

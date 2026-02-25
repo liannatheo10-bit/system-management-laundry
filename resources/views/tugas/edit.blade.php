@@ -13,7 +13,7 @@
                 @csrf
                 @method('PUT')
 
-                {{-- ORDER --}}
+                {{-- Order --}}
                 <div class="mb-3">
                     <label class="form-label">Order</label>
                     <select name="order_id" class="form-control" required>
@@ -27,7 +27,7 @@
                     </select>
                 </div>
 
-                {{-- JENIS TUGAS --}}
+                {{-- Jenis tugas --}}
                 <div class="mb-3">
                     <label class="form-label">Jenis Tugas</label>
                     <select name="jenis_tugas" class="form-control" required>
@@ -37,7 +37,7 @@
                     </select>
                 </div>
 
-                {{-- STATUS --}}
+                {{-- Status --}}
                 <div class="mb-3">
                     <label class="form-label">Status</label>
                     <select name="status" class="form-control" required>
@@ -47,7 +47,7 @@
                     </select>
                 </div>
 
-                {{-- KARYAWAN --}}
+                {{-- Karyawan --}}
                 <div class="mb-3">
                     <label class="form-label">Karyawan</label>
                     <select name="karyawan_id" class="form-control">

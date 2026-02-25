@@ -15,7 +15,7 @@
 <div class="container-fluid">
     <div class="row">
 
-        {{-- SIDEBAR --}}
+        {{-- Sidebar --}}
         <nav class="col-md-2 d-none d-md-block bg-dark sidebar min-vh-100">
             <div class="position-sticky pt-3">
                 <h5 class="text-white text-center">Laundry App</h5>
@@ -39,7 +39,7 @@
             </div>
         </nav>
 
-        {{-- CONTENT --}}
+        {{-- Content --}}
         <main class="col-md-10 ms-sm-auto px-4 py-4">
             @yield('content')
         </main>

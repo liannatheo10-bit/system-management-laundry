@@ -1,10 +1,6 @@
 <nav class="navbar bg-white border-bottom px-4">
     <h5 class="fw-bold text-primary ">Laundry Management System</h5>
 
-    
-        
-    
-
 <div class="dropdown">
     <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle"
        data-bs-toggle="dropdown" aria-expanded="false">

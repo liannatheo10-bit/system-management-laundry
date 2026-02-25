@@ -12,9 +12,13 @@ class Karyawan extends Model
 
     protected $fillable = [
         'user_id',
-        'posisi',
         'salary',
     ];
+
+    public function order()
+{
+    return $this->hasMany(Order::class, 'karyawan_id');
+}
 
     public function user()
     {

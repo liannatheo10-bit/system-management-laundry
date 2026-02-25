@@ -12,7 +12,7 @@
             <form action="{{ route('tugas.store') }}" method="POST">
                 @csrf
 
-                {{-- ORDER --}}
+                {{-- Order --}}
                 <div class="mb-3">
                     <label class="form-label">Order</label>
                     <select name="order_id" class="form-select" required>
@@ -25,7 +25,7 @@
                     </select>
                 </div>
 
-                {{-- JENIS TUGAS --}}
+                {{-- Jenis tugas --}}
                 <div class="mb-3">
                     <label class="form-label">Jenis Tugas</label>
                     <select name="jenis_tugas" class="form-select" required>
@@ -35,7 +35,7 @@
                     </select>
                 </div>
 
-                {{-- KARYAWAN --}}
+                {{-- Karyawan --}}
                 <div class="mb-3">
                     <label class="form-label">Karyawan (Opsional)</label>
                     <select name="karyawan_id" class="form-select">

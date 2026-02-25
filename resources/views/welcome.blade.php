@@ -275,3 +275,99 @@
         @endif
     </body>
 </html>
+
+
+<div class="row mt-4">
+        {{-- Sisi Kiri: Penugasan Karyawan --}}
+        <div class="col-md-7">
+            @if($order->payment_status === 'lunas')
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0 fw-bold">Status & Penugasan</h6>
+                    </div>
+                    <div class="card-body">
+                        @php
+                            $sudahEstimasi = \Carbon\Carbon::now()->greaterThanOrEqualTo($order->pickup_at);
+                            $ratingData = $order->rating;
+                        @endphp
+
+                        @if(!$order->karyawan_id)
+                            <form method="POST" action="{{ route('order.assign_karyawan', $order->id) }}">
+                                @csrf
+                                <label class="form-label small fw-bold text-muted">Tunjuk Petugas Produksi:</label>
+                                <div class="input-group">
+                                    <select name="karyawan_id" class="form-select border-warning" required>
+                                        <option value="">-- Pilih Nama --</option>
+                                        @foreach($users as $user)
+                                            <option value="{{ $user->id }}">
+                                                {{ $user->name }} ({{ ucfirst($user->role ?? $user->jabatan ?? 'Staff') }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <button class="btn btn-warning fw-bold" type="submit">Simpan Tugas</button>
+                                </div>
+                            </form>
+                        @else
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-0 text-muted small">Dikerjakan Oleh:</p>
+                                    <h5 class="text-primary fw-bold mb-0">{{ $order->karyawan->name ?? 'Petugas' }}</h5>
+                                </div>
+
+                                @if($ratingData)
+                                    <div class="text-end">
+                                        <span class="badge bg-success mb-1">SELESAI</span>
+                                        <div class="text-warning small">
+                                            @for($i = 1; $i <= 3; $i++)
+                                                <i class="{{ $i <= $ratingData->skor ? 'fas' : 'far' }} fa-star"></i>
+                                            @endfor
+                                        </div>
+                                    </div>
+                                @elseif($sudahEstimasi)
+                                    <div class="text-end">
+                                        <label class="d-block small text-muted mb-1 italic">Beri Nilai:</label>
+                                        <form action="{{ route('order.rate', $order->id) }}" method="POST">
+                                            @csrf
+                                            <div class="btn-group btn-group-sm">
+                                                <button type="submit" name="skor" value="3" class="btn btn-outline-success">Puas</button>
+                                                <button type="submit" name="skor" value="2" class="btn btn-outline-warning">Biasa</button>
+                                                <button type="submit" name="skor" value="1" class="btn btn-outline-danger">Buruk</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                @else
+                                    <span class="badge bg-info p-2 text-white">Dalam Proses</span>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            @else
+                <div class="alert alert-secondary border-0 shadow-sm d-flex align-items-center">
+                    <i class="bi bi-lock-fill fs-4 me-3"></i>
+                    <div>
+                        <strong>Fitur Terkunci</strong><br>
+                        Selesaikan pembayaran untuk menunjuk petugas.
+                    </div>
+                </div>
+            @endif
+        </div>
+
+        {{-- Sisi Kanan: Tombol Aksi --}}
+        <div class="col-md-5 d-flex align-items-start justify-content-end mt-3 mt-md-0">
+            <div class="d-flex gap-2">
+                @if($order->payment_status === 'lunas')
+                    <a href="{{ route('order.receipt', $order->id) }}" target="_blank" class="btn btn-dark px-4 py-2">
+                        Cetak Struk
+                    </a>
+                @else
+                    <form method="POST" action="{{ route('order.lunas', $order->id) }}">
+                        @csrf
+                        <button class="btn btn-success px-5 py-2 fw-bold" onclick="return confirm('Konfirmasi Pelunasan?')">
+                            BAYAR LUNAS
+                        </button>
+                    </form>
+                @endif
+            </div>
+        </div>
+    </div>

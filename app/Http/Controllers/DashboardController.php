@@ -3,64 +3,44 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Models\Tugas;
+use App\Models\Karyawan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
     public function index()
 {
-    $user = auth()->user();
+    $now = \Carbon\Carbon::now();
 
-    // ======================
-    // OWNER / ADMIN
-    // ======================
-    if (in_array($user->role, ['owner','admin'])) {
+    // Mengambil semua order untuk dihitung manual agar logikanya sama dengan Blade
+    $allOrders = \App\Models\Order::with('rating')->get();
 
-    $orders = Order::with('customer')
-        ->orderBy('created_at','desc')
-        ->limit(5)
-        ->get();
+    // Hitung statistik dengan logika yang sama seperti di tabel
+    $pending = 0;
+    $dicuci = 0;
+    $selesai = 0;
 
-    return view('dashboard.index', [
-        'totalOrder'  => Order::count(),
-        'pendapatan'  => Order::where('payment_status','lunas')->sum('total_amount'), // 🔥 PENTING
-        'pending'     => Order::where('order_status','pending')->count(),
-        'dicuci'      => Order::where('order_status','dicuci')->count(),
-        'selesai'     => Order::where('order_status','selesai')->count(),
-        'orders'      => $orders,
-    ]);
-}
+    foreach ($allOrders as $o) {
+        $sudahEstimasi = $o->pickup_at && $now->greaterThanOrEqualTo($o->pickup_at);
 
-
-    // ======================
-    // KARYAWAN
-    // ======================
-     if ($user->role === 'karyawan') {
-
-        // ⛔ safety check
-        if (!$user->karyawan) {
-            abort(403, 'Data karyawan tidak ditemukan');
+        if ($o->rating || ($o->karyawan_id && $sudahEstimasi)) {
+            $selesai++;
+        } elseif ($o->karyawan_id) {
+            $dicuci++;
+        } else {
+            $pending++;
         }
+    }
 
-    $karyawanId = $user->karyawan->id;
+    $totalOrder = $allOrders->count();
+    $pendapatan = \App\Models\Order::where('payment_status', 'lunas')->sum('total_amount');
 
-    $tugasAktif = Tugas::with(['order.customer'])
-            ->where('karyawan_id', $karyawanId)
-            ->where('status', 'proses')
-            ->orderBy('id', 'desc')
-            ->get();
+    // Ambil 5 order terbaru untuk tabel
+    $orders = \App\Models\Order::with(['customer', 'rating'])->latest()->limit(5)->get();
 
-    return view('dashboard.karyawan', [
-        'totalTugas' => \App\Models\Tugas::where('karyawan_id', $karyawanId)->count(),
-        'proses'     => \App\Models\Tugas::where('karyawan_id', $karyawanId)
-                            ->where('status','proses')->count(),
-        'selesai'    => \App\Models\Tugas::where('karyawan_id', $karyawanId)
-                            ->where('status','selesai')->count(),
-        'menunggu'   => \App\Models\Tugas::whereNull('karyawan_id')->count(),
-    
-        'tugasAktif' => $tugasAktif,
-    ]);
-}
+    return view('dashboard.index', compact(
+        'totalOrder', 'pendapatan', 'pending', 'dicuci', 'selesai', 'orders'
+    ));
 }
 }

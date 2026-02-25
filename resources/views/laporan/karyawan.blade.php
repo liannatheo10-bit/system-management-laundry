@@ -2,6 +2,10 @@
 
 @section('title', 'Laporan Karyawan')
 
+@php
+    $no = 1;
+@endphp
+
 @section('content')
 <div class="container">
 
@@ -21,34 +25,26 @@
                 <th>No</th>
                 <th>Nama Karyawan</th>
                 <th>Total Order</th>
+                <th>Total Order Selesai</th>
                 <th>Total Nominal</th>
             </tr>
         </thead>
         <tbody>
             @forelse($laporan as $i => $row)
                 <tr>
-                    <td>{{ $i + 1 }}</td>
+                    <td>{{ $no++ }}</td>
                     <td>
-                        <a href="{{ route('laporan.detail_karyawan', $row->karyawan->id) }}">
-                            {{ $row->karyawan->user->name }}
+                        <a href="{{ route('laporan.detail_karyawan', $row->karyawan_id) }}">
+                            {{ $row->nama_karyawan }}
                         </a>
                     </td>
                     <td>{{ $row->total_order }}</td>
-                    @php
-                        $totalNominal = \App\Models\Order::whereIn(
-                            'id',
-                            \App\Models\Tugas::where('karyawan_id', $row->karyawan_id)
-                                ->where('status','selesai')
-                                ->pluck('order_id')
-                        )->sum('total_amount');
-
-                    @endphp
-
-                    <td>Rp {{ number_format($totalNominal,0,',','.') }}</td>
+                    <td>{{ $row->total_order_selesai }}</td>
+                    <td>Rp {{ number_format($row->total_nominal, 0, ',', '.') }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="4" class="text-center">
+                    <td colspan="5" class="text-center">
                         Belum ada data
                     </td>
                 </tr>

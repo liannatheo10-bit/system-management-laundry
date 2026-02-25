@@ -2,6 +2,10 @@
 
 @section('title', 'Dashboard')
 
+@php
+    $no = 1;
+@endphp
+
 @section('content')
 
 {{-- CARD AREA --}}
@@ -56,15 +60,21 @@
             <tbody>
                 @forelse ($orders as $order)
                 <tr>
-                    <td>{{ $order->id }}</td>
+                    <td>{{ $no++ }}</td>
                     <td>{{ $order->customer->name ?? '-' }}</td>
                     <td>
-                        <span class="badge bg-{{ 
-                            $order->order_status == 'pending' ? 'warning' :
-                            ($order->order_status == 'dicuci' ? 'info' : 'success')
-                        }}">
-                            {{ ucfirst($order->order_status) }}
-                        </span>
+                        @php
+                            // Pastikan menggunakan $order sesuai dengan penamaan di @forelse
+                            $sudahEstimasi = $order->pickup_at && \Carbon\Carbon::now()->greaterThanOrEqualTo($order->pickup_at);
+                        @endphp
+
+                        @if($order->rating || ($order->karyawan_id && $sudahEstimasi))
+                            <span class="badge bg-success">Selesai</span>
+                        @elseif($order->karyawan_id)
+                            <span class="badge bg-info">Proses</span>
+                        @else
+                            <span class="badge bg-secondary">Pending</span>
+                        @endif
                     </td>
                     <td>
                         <span class="badge bg-{{ $order->payment_status == 'lunas' ? 'success' : 'secondary' }}">

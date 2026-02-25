@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Tugas;
 use App\Models\Karyawan;
+use Illuminate\Support\Facades\DB;
 
 
 class LaporanController extends Controller
@@ -20,22 +21,34 @@ class LaporanController extends Controller
 
 public function karyawan()
 {
-    if (!in_array(auth()->user()->role, ['owner','admin'])) {
-        abort(403);
-    }
+    $now = \Carbon\Carbon::now();
 
-    $laporan = Tugas::with('karyawan.user', 'order')
-        ->where('status', 'selesai')
-        ->whereHas('order', function ($q) {
-            $q->where('payment_status', 'lunas');
-        })
-        ->selectRaw('
-            karyawan_id,
-            COUNT(DISTINCT order_id) as total_order,
-            SUM(order_id IS NOT NULL) as jumlah_tugas
-        ')
+    $laporan = \App\Models\Order::query()
+        ->select('karyawan_id')
+        // Pastikan karyawan_id tidak null agar tidak muncul baris kosong
+        ->whereNotNull('karyawan_id') 
+        ->selectRaw('COUNT(*) as total_order')
+        ->selectRaw('SUM(total_amount) as total_nominal')
+        // LOGIKA SINKRON: Hitung sebagai 'selesai' jika sudah ada rating ATAU waktu sudah lewat
+        ->selectRaw("
+            SUM(CASE 
+                WHEN EXISTS (SELECT 1 FROM ratings WHERE ratings.order_id = orders.id) THEN 1 
+                WHEN pickup_at <= ? THEN 1 
+                ELSE 0 
+            END) as total_order_selesai
+        ", [$now])
         ->groupBy('karyawan_id')
-        ->get();
+        ->with('karyawan') // Pastikan ada relasi 'karyawan' di model Order
+        ->get()
+        ->map(function ($row) {
+            return (object) [
+                'karyawan_id' => $row->karyawan_id,
+                'nama_karyawan' => $row->karyawan->name ?? 'Karyawan Dihapus',
+                'total_order' => $row->total_order,
+                'total_order_selesai' => $row->total_order_selesai,
+                'total_nominal' => $row->total_nominal,
+            ];
+        });
 
     return view('laporan.karyawan', compact('laporan'));
 }
@@ -51,24 +64,33 @@ public function download()
         abort(403);
     }
 
-    $laporan = Tugas::join('karyawans', 'tugas.karyawan_id', '=', 'karyawans.id')
-        ->join('users', 'karyawans.user_id', '=', 'users.id')
-        ->join('orders', 'tugas.order_id', '=', 'orders.id')
-        ->where('tugas.status', 'selesai')
-        ->where('orders.payment_status', 'lunas')
-        ->selectRaw('
-            karyawans.id as karyawan_id,
-            users.name as nama_karyawan,
-            COUNT(DISTINCT orders.id) as total_order,
-            SUM(orders.total_amount) as total_nominal
-        ')
-        ->groupBy('karyawans.id', 'users.name')
+    $now = \Carbon\Carbon::now();
+
+    $laporan = \DB::table('users')
+        ->where('jabatan', 'produksi') // Mengambil semua karyawan produksi
+        ->leftJoin('orders', 'users.id', '=', 'orders.karyawan_id')
+        ->select(
+            'users.id as karyawan_id', 
+            'users.name as nama_karyawan', 
+            \DB::raw('COUNT(orders.id) as total_order'),
+            // Logika Selesai: Jika ada di tabel ratings ATAU waktu pickup sudah lewat
+            \DB::raw("
+                SUM(CASE 
+                    WHEN EXISTS (SELECT 1 FROM ratings WHERE ratings.order_id = orders.id) THEN 1 
+                    WHEN orders.pickup_at <= '{$now}' THEN 1 
+                    ELSE 0 
+                END) as total_order_selesai
+            "),
+            \DB::raw('SUM(CASE WHEN orders.payment_status = "lunas" THEN orders.total_amount ELSE 0 END) as total_nominal')
+        )
+        ->groupBy('users.id', 'users.name')
+        ->havingRaw('total_order > 0')
         ->get();
 
-    $pdf = Pdf::loadView('laporan.karyawan_pdf', compact('laporan'))
+    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('laporan.karyawan_pdf', compact('laporan'))
         ->setPaper('A4', 'portrait');
 
-    return $pdf->download('laporan-karyawan.pdf');
+    return $pdf->download('laporan-karyawan-' . date('d-m-Y') . '.pdf');
 }
 
 
@@ -88,13 +110,10 @@ public function detailKaryawan(Karyawan $karyawan)
         abort(404);
     }
 
+    // Ambil order yang ditugaskan ke karyawan ini dan sudah selesai dikerjakan
     $orders = Order::with('customer')
-        ->whereIn(
-            'id',
-            Tugas::where('karyawan_id', $karyawan->id)
-                ->where('status', 'selesai')
-                ->pluck('order_id')
-        )
+        ->where('karyawan_id', $karyawan->id)
+        ->where('status_kerja', 'selesai')
         ->where('payment_status', 'lunas')
         ->orderBy('created_at', 'desc')
         ->get();
@@ -107,6 +126,5 @@ public function detailKaryawan(Karyawan $karyawan)
         'totalNominal' => $totalNominal
     ]);
 }
-
 
 }

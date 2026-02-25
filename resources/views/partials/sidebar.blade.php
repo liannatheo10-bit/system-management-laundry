@@ -1,6 +1,3 @@
-{{-- ===================== --}}
-{{-- SIDEBAR CSS --}}
-{{-- ===================== --}}
 <style>
 .sidebar {
     width: 240px;
@@ -47,13 +44,11 @@
 }
 </style>
 
-{{-- ===================== --}}
-{{-- SIDEBAR HTML --}}
-{{-- ===================== --}}
+{{-- Sidebar --}}
 <div class="sidebar">
     <ul>
 
-        {{-- DASHBOARD --}}
+        {{-- Dashboard --}}
         <li>
             <a href="{{ route('dashboard') }}"
                class="{{ request()->is('dashboard') ? 'active' : '' }}">
@@ -61,15 +56,10 @@
             </a>
         </li>
 
-        @if(auth()->user()->role === 'karyawan')
-        <li>
-            <a href="{{ route('absensi.index') }}">
-                <i class="bi bi-calendar-check"></i> Absensi
-            </a>
-        </li>
-        @endif
+        
+        
 
-        {{-- ADMIN --}}
+        {{-- Admin --}}
         @if(auth()->user()->role === 'admin')
             <li>
                 <a href="{{ route('karyawan.index') }}">
@@ -78,13 +68,6 @@
             </li>
 
             <li>
-                <a href="{{ route('absensi.admin') }}">
-                    <i class="bi bi-calendar-check"></i> Absensi Karyawan
-                </a>
-            </li>
-
-
-            <li>
                 <a href="{{ route('customer.index') }}">
                     <i class="bi bi-person"></i> Pelanggan
                 </a>
@@ -96,17 +79,17 @@
                 </a>
             </li>
 
-            <li>
+            {{-- <li>
                 <a href="{{ route('tugas.index') }}">
                     <i class="bi bi-list-task"></i> Manajemen Tugas
                 </a>
-            </li>
+            </li> --}}
         @endif
 
-        {{-- KASIR --}}
+        {{-- Kasir --}}
         @if(auth()->user()->role === 'karyawan'
             && auth()->user()->karyawan
-            && auth()->user()->karyawan->posisi === 'kasir')
+            && auth()->user()->karyawan->user->jabatan === 'kasir')
 
             <li>
                 <a href="{{ route('customer.index') }}">
@@ -121,10 +104,9 @@
             </li>
         @endif
 
-        {{-- PRODUKSI --}}
+        {{-- Produksi --}}
         @if(auth()->user()->role === 'karyawan'
-            && auth()->user()->karyawan
-            && in_array(auth()->user()->karyawan->posisi, ['cuci','setrika','packing']))
+            && auth()->user()->jabatan !== 'kasir')
 
             <li>
                 <a href="{{ route('tugas.index') }}">

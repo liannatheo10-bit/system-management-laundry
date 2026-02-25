@@ -28,6 +28,11 @@
         }
     </style>
 </head>
+
+@php
+    $no = 1;
+@endphp
+
 <body>
 
 <h2>Laporan Pekerjaan Karyawan</h2>
@@ -44,7 +49,7 @@
     <tbody>
         @foreach($laporan as $i => $row)
         <tr>
-            <td>{{ $i + 1 }}</td>
+            <td>{{ $no++ }}</td>
             <td>{{ $row->nama_karyawan }}</td>
             <td>{{ $row->total_order }}</td>
             <td class="text-right">

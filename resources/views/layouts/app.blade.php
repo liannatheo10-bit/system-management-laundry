@@ -46,24 +46,27 @@
     </style>
 </head>
 <body>
-
-{{-- TOP NAVBAR --}}
+@if(Route::currentRouteName() != 'order.rate.page')
+{{-- Top Navbar --}}
 @include('partials.navbar')
 
-<div class="d-flex">
-    {{-- SIDEBAR --}}
-    @include('partials.sidebar')
 
+<div class="d-flex">
+    {{-- Sidebar --}}
+    @include('partials.sidebar')
+@endif
     
 
-    {{-- MAIN CONTENT --}}
+    {{-- Main ContentT --}}
     <div class="flex-grow-1 p-4 content-wrapper">
         @yield('content')
     </div>
 </div>
 
-{{-- FOOTER --}}
+@if(Route::currentRouteName() != 'order.rate.page')
+{{-- Footer --}}
 @include('partials.footer')
+@endif
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

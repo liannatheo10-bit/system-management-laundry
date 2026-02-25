@@ -13,8 +13,7 @@ return new class extends Migration
     {
         Schema::create('karyawans', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();  
-            $table->enum('posisi', ['kasir','cuci','setrika','packing']);  
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();    
             $table->string('salary', 12, 2)->default(0);  
             $table->timestamps();
         });

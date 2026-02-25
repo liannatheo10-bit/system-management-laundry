@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\Karyawan;
 use App\Models\OrderDetail;
 use Illuminate\Http\Request;
 
@@ -57,45 +58,41 @@ private function hapusTugasByService(Order $order, string $service)
 
     public function index(Order $order)
 {
-    return view('order_detail.index', [
-        'order'   => $order,
-        'details' => $order->details,
-        'layanan' => $this->layanan(),
-    ]);
+    $layanan = [
+        'Cuci Kiloan' => 6000,
+        'Setrika Saja' => 4000,
+        'Cuci + Setrika' => 8000,
+    ];
+
+    $details = $order->details;
+
+    // Ganti pengambilan karyawan menjadi user
+    // Kita ambil semua user, atau bisa difilter yang bukan kasir jika mau
+    $users = \App\Models\User::all(); 
+
+    // Jika ingin tetap mengirim variabel dengan nama $karyawans agar tidak perlu ubah Blade:
+    $karyawans = $users; 
+
+    return view('order_detail.index', compact('order', 'details', 'layanan', 'karyawans', 'users'));
 }
 
-
-    public function store(Request $request, Order $order)
+public function store(Request $request, Order $order)
 {
-    if ($order->payment_status === 'lunas') {
-        abort(403, 'Order sudah lunas, tidak bisa diubah');
-    }
-
-    $request->validate([
-        'service_name' => 'required',
-        'quantity'     => 'required|numeric|min:0.1',
-    ]);
-
-    $layanan = $this->layanan();
-
-    $harga = $layanan[$request->service_name];
-    $subtotal = $harga * $request->quantity;
+    $layanan = ['Cuci Kiloan' => 6000, 'Setrika Saja' => 4000, 'Cuci + Setrika' => 8000];
+    $hargaSatuan = $layanan[$request->service_name];
+    $subtotal = $hargaSatuan * $request->quantity;
 
     $order->details()->create([
         'service_name' => $request->service_name,
-        'unit_price'   => $harga,
-        'quantity'     => $request->quantity,
-        'sub_total'    => $subtotal,
+        'unit_price' => $hargaSatuan,
+        'quantity' => $request->quantity,
+        'sub_total' => $subtotal,
     ]);
 
-    $this->generateTugas($order, $request->service_name);
+    // Update total harga di tabel orders
+    $order->increment('total_amount', $subtotal);
 
-    $order->update([
-        'total_weight' => $order->details()->sum('quantity'),
-        'total_amount' => $order->details()->sum('sub_total'),
-    ]);
-
-    return back()->with('success', 'Detail order ditambahkan');
+    return back()->with('success', 'Paket ditambahkan!');
 }
 
 
@@ -119,6 +116,21 @@ private function hapusTugasByService(Order $order, string $service)
     return back()->with('success', 'Detail & tugas terkait berhasil dihapus');
 }
 
+public function assignKaryawan(Request $request, $id)
+{
+    $request->validate([
+        'karyawan_id' => 'required|exists:users,id'
+    ]);
 
+    $order = \App\Models\Order::findOrFail($id);
+    
+    // Simpan ID User ke kolom karyawan_id di tabel orders
+    $order->update([
+        'karyawan_id' => $request->karyawan_id,
+        'order_status' => 'pending' // Otomatis ubah status ke proses saat petugas ditunjuk
+    ]);
+
+    return redirect()->back()->with('success', 'Petugas berhasil ditunjuk!');
+}
 
 }

@@ -2,13 +2,15 @@
 
 @section('title', 'Detail Order Karyawan')
 
+@php
+    $no = 1;
+@endphp
+
 @section('content')
 <div class="container">
     <h4 class="mb-3">
         Detail Order: {{ $karyawan->user->name }}
     </h4>
-    <p>Posisi: {{ ucfirst($karyawan->posisi) }}</p>
-
     <div class="mb-3">
         <strong>Total Nominal:</strong>
         Rp {{ number_format($totalNominal, 0, ',', '.') }}
@@ -27,7 +29,7 @@
         <tbody>
             @forelse($orders as $i => $order)
             <tr>
-                <td>{{ $i + 1 }}</td>
+                <td>{{ $no++  }}</td>
                 <td>{{ $order->invoice_code }}</td>
                 <td>{{ $order->customer->name ?? '-' }}</td>
                 <td>{{ $order->created_at->format('d-m-Y') }}</td>

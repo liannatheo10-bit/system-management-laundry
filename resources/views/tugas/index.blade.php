@@ -1,144 +1,50 @@
 @extends('layouts.app')
 
-@section('title', 'Tugas Laundry')
-
 @section('content')
-<div class="container-fluid">
-    <div class="card">
-        <div class="card-body">
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold"><i class=" me-2"></i>Daftar Tugas Saya</h3>
+        <div class="text-muted">Hari ini: {{ date('d M Y') }}</div>
+    </div>
 
-            {{-- HEADER --}}
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4 class="mb-0">
-                    @if(auth()->user()->role === 'admin')
-                        Manajemen Tugas Laundry
-                    @else
-                        Tugas Saya
-                    @endif
-                </h4>
-                @if(auth()->user()->role === 'admin')
-                    <a href="{{ route('tugas.create') }}" class="btn btn-primary">
-                        + Tambah Tugas
-                    </a>
-                @endif
-
+    <div class="row">
+        @forelse($tugas as $t)
+            <div class="col-md-4 mb-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white border-0 pt-3">
+                        <span class="badge bg-light text-primary border border-primary small">
+                            {{ $t->invoice_code }}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title fw-bold mb-1">{{ $t->customer->name }}</h5>
+                        <p class="text-muted small mb-3">Diterima: {{ $t->received_at }}</p>
+                        
+                        <div class="alert {{ $t->status_kerja == 'proses' ? 'alert-warning' : 'alert-secondary' }} py-2 border-0">
+                            <small class="fw-bold text-uppercase">Status: {{ $t->status_kerja }}</small>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white border-0 pb-3">
+                        <form action="{{ route('order.update_status', $t->id) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            @if($t->status_kerja == 'menunggu')
+                                <input type="hidden" name="status" value="proses">
+                                <button type="submit" class="btn btn-primary w-100 py-2">Mulai Pengerjaan</button>
+                            @elseif($t->status_kerja == 'proses')
+                                <input type="hidden" name="status" value="selesai">
+                                <button type="submit" class="btn btn-success w-100 py-2">Selesaikan Tugas</button>
+                            @endif
+                        </form>
+                    </div>
+                </div>
             </div>
-
-            {{-- TABLE --}}
-            <table class="table table-bordered table-striped mb-0">
-                <thead class="table">
-                    <tr>
-                        <th width="5%">ID</th>
-                        <th>Invoice</th>
-                        <th>Pelanggan</th>
-                        <th>Jenis Tugas</th>
-                        <th>Status</th>
-                        <th>Karyawan</th>
-                        <th width="18%">Aksi</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @forelse ($tugas as $t)
-                        <tr>
-                            <td>{{ $t->id }}</td>
-
-                            {{-- INVOICE --}}
-                            <td>{{ $t->order->invoice_code ?? '-' }}</td>
-
-                            {{-- PELANGGAN --}}
-                            <td>{{ $t->order->customer->name ?? '-' }}</td>
-
-                            {{-- JENIS --}}
-                            <td>
-                                <span class="badge bg-info">
-                                    {{ ucfirst($t->jenis_tugas) }}
-                                </span>
-                            </td>
-
-                            {{-- STATUS --}}
-                            <td>
-                                <span class="badge
-                                    {{ $t->status === 'selesai'
-                                        ? 'bg-success'
-                                        : 'bg-warning text-dark' }}">
-                                    {{ ucfirst($t->status) }}
-                                </span>
-                            </td>
-
-                            {{-- KARYAWAN --}}
-                            <td>
-                                {{ $t->karyawan->user->name ?? '-' }}
-                            </td>
-
-                            {{-- AKSI --}}
-                            <td>
-                                {{-- ADMIN / OWNER --}}
-                                @if(auth()->user()->role === 'admin')
-                                    @if($t->order->payment_status !== 'lunas')
-                                        <a href="{{ route('tugas.edit', $t->id) }}"
-                                           class="btn btn-warning btn-sm">
-                                            Edit
-                                        </a>
-
-                                        <form action="{{ route('tugas.destroy', $t->id) }}"
-                                              method="POST"
-                                              class="d-inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="btn btn-danger btn-sm"
-                                                onclick="return confirm('Hapus tugas ini?')">
-                                                Hapus
-                                            </button>
-                                        </form>
-                                    @endif
-                                @endif
-
-                                {{-- KARYAWAN --}}
-                                @if(auth()->user()->role === 'karyawan')
-                                    @if(
-                                    $t->karyawan_id === null &&
-                                    $t->status === 'menunggu' &&
-                                    $t->jenis_tugas === auth()->user()->karyawan->posisi
-                                )
-                                        <form action="{{ route('tugas.ambil', $t->id) }}"
-                                              method="POST"
-                                              class="d-inline">
-                                            @csrf
-                                            <button class="btn btn-success btn-sm">
-                                                Ambil
-                                            </button>
-                                        </form>
-                                    @elseif($t->karyawan_id === auth()->user()->karyawan->id)
-                                        <span class="badge bg-info">Tugas Saya</span>
-                                    @endif
-
-                                    @if($t->karyawan_id === auth()->user()->karyawan->id && $t->status === 'proses')
-                                        <form action="{{ route('tugas.selesai', $t->id) }}"
-                                              method="POST"
-                                              class="d-inline">
-                                            @csrf
-                                            <button class="btn btn-success btn-sm">
-                                                Selesai
-                                            </button>
-                                        </form>
-                                    @elseif($t->status === 'selesai')
-                                        <span class="badge bg-success">Selesai</span>
-                                    @endif
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="text-center text-muted">
-                                Belum ada tugas
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-
-        </div>
+        @empty
+            <div class="col-12 text-center py-5">
+                <img src="https://cdn-icons-png.flaticon.com/512/7486/7486744.png" width="100" class="opacity-25 mb-3">
+                <p class="text-muted">Tidak ada tugas aktif untuk Anda saat ini.</p>
+            </div>
+        @endforelse
     </div>
 </div>
 @endsection

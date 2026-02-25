@@ -55,9 +55,19 @@ class User extends Authenticatable
     }
 
     public function canLunas(): bool
-{
-    return $this->role === 'karyawan'
-        && optional($this->karyawan)->posisi === 'kasir';
-}
+    {
+        return $this->role === 'karyawan'
+            && optional($this->karyawan)->posisi === 'kasir';
+    }
+
+    public function ratings()
+    {
+        return $this->hasMany(Rating::class, 'user_id');
+    }
+
+    public function ratingsAsKaryawan()
+    {
+        return $this::hasMany(Rating::class, 'karyawan_id');
+    }    
 }
 
